@@ -640,7 +640,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('shareDlg').classList.remo
 
 /* boot */
 if(!IN_CLAUDE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(!IN_CLAUDE)$('pjmHow').textContent='i wyślijcie go do PioZon BC (MP4, do 30 MB). Dodamy go do aplikacji.';
+if(!IN_CLAUDE)$('pjmHow').textContent='i wyślijcie go mailem na pjm@piozon.pl (MP4, do 30 MB). Dodamy go do aplikacji.';
 renderPjm();
 const use=n=>self.claude?.use?Promise.resolve(self.claude.use(n)).catch(()=>null):Promise.resolve(null);
 loadLocal();fillSettings();renderAll();
