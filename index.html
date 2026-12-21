@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VATomat dla Fundacji Między Uszami</title>
+<meta name="claude:search" content="Aplikacja do rozliczania odwróconego VAT (importu usług i WNT) z zagranicznych faktur. Wrzucasz zdjęcie lub PDF faktury, aplikacja odczytuje dane, rozpoznaje import usług, przelicza kurs NBP i liczy VAT. Pokazuje miesięczne zestawienia do deklaracji VAT-9M, VAT-8 lub JPK_V7, terminy płatności i eksport dla księgowej. Żółto-czarny, prosty kalkulator podatkowy przygotowany dla fundacji pracującej z osobami Głuchymi, w prostym języku.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f9b314">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#111,#f4f4f4);--mute:light-dark(#555,#b5b5b5);--g:#f9b314;--gd:light-dark(#0072a8,#5cc0f0);--blue:#0087c9;--mist:light-dark(#fff6df,#1e1a10);--line:light-dark(#e6e1d3,#333);--card:light-dark(#fff,#1a1a1a);--warn:light-dark(#8a4b00,#ffc07a);--warnbg:light-dark(#fff4e5,#2a1c0a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Open Sans",system-ui,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0 0 .4em}
+h2{font-size:clamp(26px,4vw,36px)}h3{font-size:20px}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+section{padding:40px 0}
+button,.btn{font:700 16px "Open Sans",sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink)}button.small{min-height:36px;padding:6px 12px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,label.drop:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{font:16px "Open Sans",sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+label{font-size:14px;font-weight:500;color:var(--mute);display:block}
+.muted{color:var(--mute)}.small{font-size:14px}
+a{color:var(--gd)}pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--g);color:#111}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-top:36px;padding-bottom:40px}
+.ded{font-weight:700;font-size:15px!important;margin:0 0 6px!important;display:inline-block;background:#111;color:#f9b314;padding:4px 12px;border-radius:99px}
+.hero h1{font-size:clamp(40px,6vw,56px);margin-bottom:12px}
+.hero p{font-size:18px;max-width:34em;margin:0 0 18px}
+.hero .btn,.hero button{border-color:#111}.hero button:not(.ghost){background:#111;color:#fff}.hero .ghost{color:#111}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:260px;border:3px dashed #111;border-radius:18px;background:#ffffffcc;color:#111;padding:24px;cursor:pointer;transition:background .2s}
+.drop.on{background:#fff}.drop b{font:800 24px "Open Sans",sans-serif}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop svg{width:84px;height:84px}
+.next{margin-top:18px;background:#111;color:#fff;border-radius:14px;padding:16px 18px;display:grid;gap:4px}
+.next .big{font:800 30px "Open Sans",sans-serif;color:#f9b314}
+#readStatus{min-height:24px;font-weight:600;margin-top:10px}
+@media(max-width:820px){.hero .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hero">
+ <div class="w">
+  <div>
+   <p class="ded">PioZon BC dla Fundacji Między Uszami</p>
+   <h1>VATomat</h1>
+   <p>Zagraniczna faktura bez polskiego VAT? Wrzuć zdjęcie albo PDF. VATomat sprawdzi, czy to import usług, przeliczy kurs NBP, policzy podatek i powie, gdzie go wpisać i do kiedy zapłacić.</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button id="manualBtn" class="ghost">Wpisz fakturę ręcznie</button>
+    <button id="demoBtn" class="ghost">Pokaż na przykładzie</button>
+   </div>
+   <div class="next" id="nextBox"><span>Najbliższy termin</span><span class="big" id="nextAmt">Brak faktur do rozliczenia</span><span id="nextTxt"></span></div>
+  </div>
+  <div>
+   <label class="drop" id="drop" for="file">
+    <svg viewBox="0 0 84 84" aria-hidden="true"><rect x="16" y="6" width="44" height="60" rx="5" fill="#fff" stroke="#111" stroke-width="3"/><path d="M24 20h28M24 29h28M24 38h18" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="58" cy="58" r="20" fill="#f9b314" stroke="#111" stroke-width="3"/><path d="M50 58l6 6 11-12" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>Wrzuć fakturę</b>
+    <span>Przeciągnij tutaj albo kliknij.<br>Zdjęcie z telefonu, skan lub PDF.</span>
+    <input type="file" id="file" accept="image/*,application/pdf">
+   </label>
+   <div id="readStatus" role="status" aria-live="polite"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+#formSec{display:none;background:var(--mist)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:20px}
+.verdict{font:800 24px "Open Sans",sans-serif;margin-bottom:6px}
+.steps{list-style:none;padding:0;margin:14px 0;display:grid;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;font-size:17px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--g);color:#111;font-weight:700}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0}
+.fig div{background:var(--mist);border-radius:10px;padding:10px 12px}.fig b{display:block;font:700 24px "Open Sans",sans-serif;font-variant-numeric:tabular-nums}
+.fig .acc{background:var(--g);color:#111}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px}
+.note.ok{background:var(--mist);color:var(--gd)}
+.rate{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink);font-weight:400}.chk input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px}
+</style>
+<style>
+.how ol{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;counter-reset:h}
+.how li{counter-increment:h;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.how li::before{content:counter(h);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--g);color:#111;font-weight:800;font-size:18px}
+.how li b{font-size:17px}
+.pjm{font:700 14px "Open Sans",sans-serif;min-height:36px;padding:4px 12px;border-radius:99px;background:#111;color:#f9b314;border:2px solid #111;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pjmbox{margin:10px 0}.pjmbox video{width:100%;max-width:520px;border-radius:12px;background:#000;display:block}
+.pjmbox .empty{background:var(--mist);border-radius:10px;padding:10px 12px;font-size:15px}
+</style>
+<section class="how" id="jak">
+ <div class="w">
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Jak zacząć</h2><span id="pjmStart"></span></div>
+  <p class="muted" style="margin:6px 0 0">Pięć kroków. Pierwszy robisz tylko raz.</p>
+  <ol>
+   <li><b>Ustaw fundację</b><span>Na dole strony, w „Ustawieniach fundacji”, wybierz: zwolniona z VAT czy czynny podatnik VAT. Zaznacz, czy macie numer VAT-UE. Nie wiesz? Zapytaj księgową, to jedno pytanie.</span></li>
+   <li><b>Dodaj fakturę</b><span>Wrzuć zdjęcie albo PDF w żółte pole na górze. VATomat sam odczyta dane. Najlepiej działa PDF prosto od sprzedawcy. Zdjęcie rób z góry, przy dobrym świetle.</span></li>
+   <li><b>Sprawdź dane i kurs</b><span>Popraw, co trzeba. Kurs NBP z właściwego dnia pobiera się sam. Jeśli pole kursu jest puste, kliknij „Pobierz kurs NBP”.</span></li>
+   <li><b>Zapisz i zapłać</b><span>Kliknij „Zapisz fakturę”. W części „Do zapłaty” zobaczysz kwotę, deklarację i termin. Po zapłacie kliknij „Oznacz jako rozliczone”.</span></li>
+   <li><b>Daj dostęp innym</b><span>Kliknij „Udostępnij” w górnym rogu, wpisz e-mail osoby (np. księgowej) i wybierz rolę „Edytor”. Ta osoba też może zapraszać kolejne.</span></li>
+  </ol>
+ </div>
+</section>
+
+<section id="formSec">
+ <div class="w">
+  <h2 id="formTitle">Sprawdź dane z faktury</h2>
+  <p class="muted" id="formHint">Popraw, jeśli coś się nie zgadza. Wynik liczy się na bieżąco.</p>
+  <div class="two">
+   <form id="inv" class="panel" autocomplete="off">
+    <div class="grid">
+     <div><label for="f_numer">Numer faktury</label><input id="f_numer"></div>
+     <div><label for="f_sprzedawca">Sprzedawca</label><input id="f_sprzedawca"></div>
+     <div><label for="f_kraj">Kraj sprzedawcy</label><select id="f_kraj"></select></div>
+     <div><label for="f_vatid">Numer VAT sprzedawcy</label><input id="f_vatid" placeholder="np. IE6388047V"></div>
+     <div><label for="f_rodzaj">Co kupiliście?</label><select id="f_rodzaj"><option value="usluga">Usługę (licencja, gra online, reklama, abonament, program)</option><option value="towar">Towar (rzecz wysłana paczką)</option></select></div>
+     <div><label for="f_opis">Opis zakupu</label><input id="f_opis"></div>
+     <div><label for="f_dwyst">Data wystawienia</label><input type="date" id="f_dwyst"></div>
+     <div><label for="f_dwyk">Data wykonania usługi / koniec okresu</label><input type="date" id="f_dwyk"></div>
+     <div><label for="f_waluta">Waluta</label><select id="f_waluta"></select></div>
+     <div><label for="f_netto">Kwota netto (bez VAT)</label><input id="f_netto" inputmode="decimal" placeholder="0,00"></div>
+     <div><label for="f_vatobcy">VAT doliczony przez sprzedawcę</label><input id="f_vatobcy" inputmode="decimal" placeholder="0,00"></div>
+     <div><label for="f_stawka">Polska stawka dla tej usługi</label><select id="f_stawka"><option value="23">23% (prawie zawsze)</option><option value="8">8%</option><option value="5">5%</option><option value="0">0%</option><option value="zw">zwolniona</option></select></div>
+    </div>
+    <div style="margin-top:14px">
+     <label for="f_kurs">Kurs średni NBP (tabela A) z dnia roboczego przed datą wykonania</label>
+     <div class="grid"><input id="f_kurs" inputmode="decimal" placeholder="np. 4,2345"><input id="f_tabela" placeholder="nr tabeli, np. 245/A/NBP/2026"></div>
+     <div class="rate"><span class="small" id="rateHint"></span></div>
+     <div class="rate"><a class="btn ghost small" id="nbpLink" href="https://api.nbp.pl" target="_blank" rel="noopener" style="min-height:36px;padding:6px 12px;font-size:14px">Otwórz kursy w NBP</a><button type="button" class="ghost small" id="findRate">Pobierz kurs NBP</button><span class="small" id="rateStatus" role="status"></span></div>
+    </div>
+    <div style="margin-top:14px;display:grid;gap:8px">
+     <label class="chk"><input type="checkbox" id="f_special"> Usługa związana z nieruchomością za granicą, hotelem, biletem wstępu na wydarzenie za granicą, przewozem osób lub restauracją</label>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+     <button type="submit" id="saveBtn">Zapisz fakturę</button>
+     <button type="button" class="ghost" id="cancelBtn">Anuluj</button>
+    </div>
+   </form>
+   <div class="panel" id="result" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.month{border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--card);display:grid;gap:8px}
+.month.due{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g)}
+.month .amt{font:800 34px "Open Sans",sans-serif;font-variant-numeric:tabular-nums}
+.month .row{display:flex;justify-content:space-between;gap:10px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--mist);color:var(--gd)}
+.pill.late{background:var(--warnbg);color:var(--bad)}
+</style>
+<section id="monthsSec">
+ <div class="w">
+  <h2>Do zapłaty i do deklaracji</h2>
+  <p class="muted">Każdy miesiąc osobno, według daty wykonania usługi. Kwoty w deklaracji są zaokrąglone do pełnych złotych.</p>
+  <div class="months" id="months"></div>
+ </div>
+</section>
+
+<section style="background:var(--mist)">
+ <div class="w">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end">
+   <div><h2>Faktury</h2><p class="muted" id="invCount" style="margin:0"></p></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="q" placeholder="Szukaj: sprzedawca, numer, opis" style="width:260px">
+    <button class="ghost" id="csvBtn">Ewidencja CSV dla księgowej</button>
+   </div>
+  </div>
+  <div class="scroll" style="margin-top:16px"><table class="stack" id="invTable"><thead><tr><th>Data wykonania</th><th>Sprzedawca</th><th>Numer</th><th>Rodzaj</th><th class="n">Netto</th><th class="n">Podstawa PLN</th><th class="n">VAT PLN</th><th></th></tr></thead><tbody id="invBody"></tbody></table></div>
+  <p id="emptyMsg" class="muted"></p>
+ </div>
+</section>
+
+<style>
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+#toast button{background:var(--g);color:#111;border-color:var(--g);min-height:36px;padding:4px 12px}
+.chat{display:grid;gap:10px}.bub{background:var(--mist);border-radius:12px;padding:10px 14px;white-space:pre-wrap}.bub.me{background:var(--g);color:#111;justify-self:end;max-width:85%}
+</style>
+<section>
+ <div class="w">
+  <h2>Ustawienia fundacji</h2>
+  <p class="muted">Od tego zależy, czy VAT jest prawdziwym kosztem i w której deklaracji go wpisać.</p>
+  <div class="sets panel">
+   <div><label for="s_nazwa">Nazwa</label><input id="s_nazwa"></div>
+   <div><label for="s_nip">NIP</label><input id="s_nip" inputmode="numeric"></div>
+   <div><label for="s_status">Status w VAT</label><select id="s_status"><option value="zw">Zwolniona z VAT (nie składa JPK_V7)</option><option value="czynny">Czynny podatnik VAT (składa JPK_V7)</option></select></div>
+   <div style="display:grid;gap:8px;align-content:center">
+    <label class="chk"><input type="checkbox" id="s_vatue"> Fundacja ma numer VAT-UE (PL + NIP)</label>
+    <label class="chk" id="dedRow"><input type="checkbox" id="s_odlicz" checked> Odliczamy VAT od tych zakupów</label>
+   </div>
+  </div>
+  <p class="small muted" id="setsSaved"></p>
+ </div>
+</section>
+
+<section id="pjmSec">
+ <div class="w">
+  <h2>Nagrania w PJM</h2>
+  <p class="muted" style="max-width:60em">Każdy komunikat VATomatu może mieć swoje nagranie w polskim języku migowym. Poniżej jest tekst do przetłumaczenia. Nagrajcie krótki film (telefon wystarczy), <span id="pjmHow">a osoba z dostępem „Edytor” wgra go przyciskiem.</span> Od tej chwili przy komunikacie pojawi się film.</p>
+  <div id="pjmList" style="display:grid;gap:12px;margin-top:16px"></div>
+  <input type="file" id="pjmFile" accept="video/*" hidden>
+ </div>
+</section>
+
+<section style="background:var(--mist)">
+ <div class="w two">
+  <div>
+   <h2>Zapytaj o fakturę</h2>
+   <p class="muted">Napisz pytanie zwykłymi słowami, np. „Czy faktura za Steam to import usług?”. Odpowiedź uwzględnia ustawienia fundacji i zapisane faktury.</p>
+   <form id="askForm" style="display:grid;gap:10px">
+    <textarea id="askQ" rows="3" placeholder="Twoje pytanie"></textarea>
+    <div><button type="submit" id="askBtn">Zapytaj</button></div>
+   </form>
+  </div>
+  <div class="chat" id="chat"><p class="muted" id="askNote">Odpowiedzi to pomoc, nie porada podatkowa. Ważne decyzje potwierdź z księgową.</p></div>
+ </div>
+</section>
+
+<style>
+footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}footer .w{display:grid;gap:10px}
+</style>
+<footer>
+ <div class="w">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="ghost small" id="backupBtn">Kopia zapasowa</button>
+   <label class="btn ghost small" for="restoreFile" style="min-height:36px;padding:6px 12px;font-size:14px">Wczytaj kopię</label><input type="file" id="restoreFile" accept="application/json" hidden>
+  </div>
+  <p id="storeInfo" style="margin:0"></p>
+  <p style="margin:0"><b style="color:var(--ink)">Prezent od PioZon BC dla Fundacji Między Uszami. Budujecie mosty między światem Głuchych i słyszących, więc zbudowaliśmy dla Was jeden mały most: przez podatki. Wesołych Świąt i do zobaczenia we wspólnych projektach w 2027 roku!</b></p>
+  <p style="margin:0">VATomat liczy według ustawy o VAT w stanie na grudzień 2026 r. (import usług art. 17 ust. 1 pkt 4 i art. 28b, kurs art. 31a, termin do 25. dnia następnego miesiąca). To narzędzie pomocnicze, nie porada podatkowa. Deklarację podpisuje fundacja albo jej księgowa. Zdjęcia faktur nie są zapisywane, zostają tylko odczytane dane.</p>
+ </div>
+</footer>
+<div id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn">Cofnij</button></div>
+
+<script id="logic">
+const EU={AT:'Austria',BE:'Belgia',BG:'Bułgaria',HR:'Chorwacja',CY:'Cypr',CZ:'Czechy',DK:'Dania',EE:'Estonia',FI:'Finlandia',FR:'Francja',EL:'Grecja',ES:'Hiszpania',NL:'Holandia',IE:'Irlandia',LT:'Litwa',LU:'Luksemburg',LV:'Łotwa',MT:'Malta',DE:'Niemcy',PT:'Portugalia',RO:'Rumunia',SK:'Słowacja',SI:'Słowenia',SE:'Szwecja',HU:'Węgry',IT:'Włochy'};
+const NONEU={US:'USA',GB:'Wielka Brytania',CH:'Szwajcaria',NO:'Norwegia',UA:'Ukraina',CA:'Kanada',JP:'Japonia',CN:'Chiny',KR:'Korea Płd.',SG:'Singapur',IL:'Izrael',AU:'Australia',IN:'Indie',TR:'Turcja',AE:'ZEA',OTHER:'Inny kraj spoza UE'};
+const CUR=['EUR','USD','GBP','CHF','CZK','SEK','NOK','DKK','HUF','JPY','CAD','AUD','UAH','RON','PLN'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+const holCache={};
+function holidays(y){if(holCache[y])return holCache[y];const e=easter(y),s=new Set(['01-01','01-06','05-01','05-03','08-15','11-01','11-11','12-25','12-26'].map(x=>y+'-'+x));if(y>=2025)s.add(y+'-12-24');[0,1,49,60].forEach(n=>s.add(iso(addD(e,n))));return holCache[y]=s}
+const isWork=d=>d.getDay()%6!==0&&!holidays(d.getFullYear()).has(iso(d));
+function prevWork(d){let x=addD(d,-1);while(!isWork(x))x=addD(x,-1);return x}
+function nextWorkOrSame(d){let x=d;while(!isWork(x))x=addD(x,1);return x}
+function deadline(ym){const[y,m]=ym.split('-').map(Number);return nextWorkOrSame(new Date(y,m,25))}
+const num=v=>{if(v==null||v==='')return NaN;if(typeof v==='number')return v;let s=String(v).replace(/\s|\u00a0/g,'');if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else s=s.replace(',','.');return parseFloat(s)};
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const zl=x=>Math.round(x);
+const kraj=i=>{let k=(i.kraj||'').toUpperCase();if(k==='GR')k='EL';if(!k&&i.vatid)k=String(i.vatid).slice(0,2).toUpperCase();if(k==='GR')k='EL';return k};
+function taxPoint(i){return i.dwyk||i.dwyst||''}
+function classify(i,S){
+ const k=kraj(i),notes=[],tp=taxPoint(i),tpD=parseD(tp);
+ const out={k,tp,notes,type:'brak',taxable:false,ue:!!EU[k]};
+ if(!i.dwyk&&i.dwyst)notes.push({t:'Brak daty wykonania usługi, liczę od daty wystawienia. Jeśli usługa była wykonana kiedy indziej, wpisz tę datę, bo to ona decyduje o miesiącu.'});
+ if(!k){out.verdict='Wybierz kraj sprzedawcy';return out}
+ if(k==='PL'){out.type='kraj';out.verdict='To polska faktura, nie odwrócony VAT';out.plain=['Sprzedawca jest z Polski.','Jeśli na fakturze jest VAT, płacicie go razem z fakturą.','Nic nie wpisujecie do VAT-9M ani VAT-8.'];if(num(i.vatobcy)===0)notes.push({t:'Polska faktura bez VAT może oznaczać zwolnienie sprzedawcy albo rzadki krajowy odwrócony VAT. Pokaż ją księgowej.'});return out}
+ if(i.rodzaj==='towar'){
+  if(!out.ue){out.type='imptow';out.verdict='Import towarów spoza UE (przez urząd celny)';out.plain=['Rzecz przyszła spoza Unii.','VAT pobiera zwykle kurier albo urząd celny przy odbiorze paczki.','Tej faktury nie rozlicza się tutaj.'];return out}
+  out.type='wnt';out.taxable=true;out.verdict='Wewnątrzwspólnotowe nabycie towarów (WNT)';
+  if(S.status==='zw')notes.push({t:'Fundacja zwolniona rozlicza WNT dopiero po przekroczeniu 50 000 zł zakupów towarów z UE w roku albo gdy podała sprzedawcy numer VAT-UE. Inaczej sprzedawca powinien doliczyć swój VAT.'});
+ }else{
+  if(i.special){out.type='brak';out.verdict='Prawdopodobnie bez polskiego VAT';out.plain=['Ta usługa jest związana z miejscem za granicą.','Zwykle podatek należy się w tamtym kraju, a nie w Polsce.','Pokaż fakturę księgowej, żeby to potwierdziła.'];return out}
+  out.type='import';out.taxable=true;out.verdict='Import usług: VAT doliczacie Wy';
+ }
+ if(i.stawka==='zw'){
+  out.rate=0;
+  if(tpD&&tp>='2026-10-01'){out.taxable=false;out.verdict='Import usługi zwolnionej: nic nie rozliczacie';notes.push({t:'Od 1 października 2026 r. nabywca usługi zwolnionej nie jest dla niej podatnikiem. Nie trzeba jej wykazywać.',ok:1})}
+  else notes.push({t:'Usługa zwolniona: w deklaracji wpisujecie tylko podstawę, bez podatku.'});
+ }else out.rate=Number(i.stawka||23)/100;
+ const netto=num(i.netto),cur=i.waluta||'EUR';
+ let kurs=cur==='PLN'?1:num(i.kurs);
+ out.kursDate=tpD?iso(prevWork(tpD)):'';
+ if(isNaN(netto))notes.push({t:'Wpisz kwotę netto z faktury.'});
+ if(cur!=='PLN'&&isNaN(kurs))notes.push({t:'Wpisz kurs NBP z dnia '+(out.kursDate||'roboczego przed datą wykonania')+'. Przycisk niżej otworzy właściwą tabelę.'});
+ if(!isNaN(netto)&&!isNaN(kurs)){out.base=r2(netto*kurs);out.vat=r2(out.base*out.rate)}
+ if(num(i.vatobcy)>0)notes.push({k:'obcyvat',t:'Sprzedawca doliczył już swój VAT. Przy zakupach firmowych zwykle powinien wystawić fakturę bez VAT po podaniu numeru VAT-UE fundacji. Poproś go o korektę i pokaż to księgowej.'});
+ if(out.ue&&S.status==='zw'&&!S.vatue&&out.taxable)notes.push({k:'vatue',t:'Fundacja zwolniona kupująca usługi z UE musi mieć numer VAT-UE. Złóżcie zgłoszenie VAT-R (część o VAT-UE) w urzędzie skarbowym, najlepiej przed kolejnym zakupem.'});
+ if(S.status==='czynny'&&out.taxable)notes.push({t:'Czynny podatnik: ten sam VAT wpisujecie jako należny i naliczony, więc nic nie dopłacacie. Warunek: rozliczcie go najpóźniej w ciągu 3 miesięcy od końca miesiąca wykonania usługi.',ok:1});
+ out.field=fieldFor(out,S);
+ return out}
+function fieldFor(c,S){
+ if(c.type==='import')return S.status==='czynny'?(c.ue?'JPK_V7: K_29 (podstawa) i K_30 (VAT), naliczony w K_42 i K_43':'JPK_V7: K_27 (podstawa) i K_28 (VAT), naliczony w K_42 i K_43'):(c.ue?'import usług od podatników z UE (art. 28b)':'import usług spoza UE');
+ if(c.type==='wnt')return S.status==='czynny'?'JPK_V7: K_23 (podstawa) i K_24 (VAT), naliczony w K_42 i K_43':'VAT-8: wewnątrzwspólnotowe nabycie towarów';
+ return ''}
+function monthOf(i){const t=taxPoint(i);return t?t.slice(0,7):''}
+function summarize(list,S){
+ const m={};
+ for(const i of list){const c=classify(i,S);if(!c.taxable&&!(c.type==='import'&&i.stawka==='zw'&&c.base!=null))continue;const ym=monthOf(i);if(!ym||c.base==null)continue;
+  const x=m[ym]||(m[ym]={ym,ue:{b:0,v:0},nonue:{b:0,v:0},wnt:{b:0,v:0},n:0,items:[]});
+  const g=c.type==='wnt'?x.wnt:c.ue?x.ue:x.nonue;g.b+=c.base;g.v+=c.vat||0;x.n++;x.items.push(i.id)}
+ return Object.values(m).map(x=>{
+  for(const g of[x.ue,x.nonue,x.wnt]){g.B=zl(g.b);g.V=zl(g.v)}
+  x.vatTotal=x.ue.V+x.nonue.V+x.wnt.V;
+  x.pay=S.status==='czynny'?(S.odlicz?0:x.vatTotal):x.vatTotal;
+  x.decl=S.status==='czynny'?'JPK_V7':(x.wnt.b>0?'VAT-8':'VAT-9M');
+  x.due=iso(deadline(x.ym));return x}).sort((a,b)=>a.ym<b.ym?1:-1)}
+
+const MONTHS={jan:1,january:1,stycznia:1,styczeń:1,januar:1,janvier:1,gen:1,ene:1,feb:2,february:2,lutego:2,luty:2,februar:2,fevrier:2,mar:3,march:3,marca:3,marzec:3,marz:3,märz:3,mars:3,apr:4,april:4,kwietnia:4,kwiecień:4,avril:4,may:5,maja:5,maj:5,mai:5,jun:6,june:6,czerwca:6,czerwiec:6,juni:6,juin:6,jul:7,july:7,lipca:7,lipiec:7,juli:7,juillet:7,aug:8,august:8,sierpnia:8,sierpień:8,aout:8,sep:9,sept:9,september:9,września:9,wrzesień:9,septembre:9,oct:10,october:10,października:10,październik:10,oktober:10,okt:10,octobre:10,nov:11,november:11,listopada:11,listopad:11,novembre:11,dec:12,december:12,grudnia:12,grudzień:12,dezember:12,dez:12,decembre:12};
+function findDates(t,us){const out=[];let m;const re1=/\b(20\d\d)[-.\/](\d{1,2})[-.\/](\d{1,2})\b/g;while(m=re1.exec(t))out.push({i:m.index,d:[+m[1],+m[2],+m[3]]});
+ const re2=/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d\d)\b/g;while(m=re2.exec(t)){let a=+m[1],b=+m[2];if(us&&m[0].includes('/')&&a<=12)[a,b]=[b,a];if(b>12)[a,b]=[b,a];out.push({i:m.index,d:[+m[3],b,a]})}
+ const re3=/\b(\d{1,2})\.?\s+([a-ząćęłńóśźżäéû]{3,12})\.?,?\s+(20\d\d)\b/gi;while(m=re3.exec(t)){const mo=MONTHS[m[2].toLowerCase()];if(mo)out.push({i:m.index,d:[+m[3],mo,+m[1]]})}
+ const re4=/\b([a-ząćęłńóśźżäéû]{3,12})\.?\s+(\d{1,2}),?\s+(20\d\d)\b/gi;while(m=re4.exec(t)){const mo=MONTHS[m[1].toLowerCase()];if(mo)out.push({i:m.index,d:[+m[3],mo,+m[2]]})}
+ return out.filter(x=>x.d[1]>=1&&x.d[1]<=12&&x.d[2]>=1&&x.d[2]<=31).map(x=>({i:x.i,s:x.d[0]+'-'+pad(x.d[1])+'-'+pad(x.d[2])})).sort((a,b)=>a.i-b.i)}
+function amountsIn(line){const r=[];const re=/(?<![\w.,])(\d{1,3}(?:[ \u00a0.,']\d{3})+(?:[.,]\d{2})|\d+[.,]\d{2})(?![\d])/g;let m;while(m=re.exec(line))r.push(num(m[1].replace(/'/g,'')));return r.filter(x=>!isNaN(x))}
+function parseInvoice(text,S){
+ const t=String(text||'').replace(/\r/g,''),lines=t.split('\n').map(l=>l.replace(/[ \t\u00a0]+/g,' ').trim()).filter(Boolean),low=t.toLowerCase(),o={rodzaj:'usluga',stawka:'23'};
+ const own=(S&&S.nip||'').replace(/\D/g,'');
+ const vre=/\b(ATU\d{8}|BE0?\d{9}|BG\d{9,10}|CY\d{8}[A-Z]|CZ\d{8,10}|DE\d{9}|DK\d{8}|EE\d{9}|EL\d{9}|ES[A-Z0-9]\d{7}[A-Z0-9]|FI\d{8}|FR[A-Z0-9]{2}\d{9}|HR\d{11}|HU\d{8}|IE\d{7}[A-Z]{1,2}|IE\d[A-Z0-9+*]\d{5}[A-Z]|IT\d{11}|LT\d{9,12}|LU\d{8}|LV\d{11}|MT\d{8}|NL\d{9}B\d{2}|PL\d{10}|PT\d{9}|RO\d{2,10}|SE\d{12}|SI\d{8}|SK\d{10}|GB\d{9,12}|CHE\d{9})\b/g;
+ const flat=t.replace(/([A-Z]{2,3})[\s.\-]+(?=\d)/g,'$1').replace(/(\d)[ .\-](?=\d)/g,'$1');
+ const vids=[...new Set(flat.toUpperCase().match(vre)||[])].filter(v=>!(own&&v.includes(own)));
+ const foreign=vids.find(v=>!v.startsWith('PL'));
+ if(foreign){o.vatid=foreign;o.kraj=foreign.startsWith('ATU')?'AT':foreign.startsWith('CHE')?'CH':foreign.slice(0,2)}
+ if(!o.kraj){const C=[[/ireland|irlandia|dublin/,'IE'],[/luxembourg|luksemburg/,'LU'],[/netherlands|nederland|holandia|amsterdam/,'NL'],[/deutschland|germany|niemcy|gmbh/,'DE'],[/united kingdom|england|london|wielka brytania/,'GB'],[/singapore/,'SG'],[/switzerland|schweiz|szwajcaria/,'CH'],[/united states|\busa\b|u\.s\.a|california|delaware|washington|new york|\binc\.?\b|\bllc\b/,'US'],[/france|francja|paris/,'FR'],[/sweden|sverige|szwecja|stockholm/,'SE'],[/czech|česk|czechy|praha/,'CZ'],[/spain|españa|hiszpania|madrid/,'ES'],[/italy|italia|włochy|milano/,'IT'],[/canada|kanada/,'CA'],[/polska|poland/,'PL']];for(const[r,k]of C)if(r.test(low)){o.kraj=k;break}}
+ const cc={EUR:(t.match(/EUR|€/g)||[]).length,USD:(t.match(/USD|US\$|\$/g)||[]).length,GBP:(t.match(/GBP|£/g)||[]).length,CHF:(t.match(/\bCHF\b/g)||[]).length,PLN:(t.match(/\bPLN\b|zł/g)||[]).length,SEK:(t.match(/\bSEK\b/g)||[]).length,CZK:(t.match(/\bCZK\b|Kč/g)||[]).length};
+ const cur=Object.entries(cc).sort((a,b)=>b[1]-a[1])[0];o.waluta=cur[1]?cur[0]:'EUR';
+ const kw=(re)=>{for(let j=0;j<lines.length;j++)if(re.test(lines[j].toLowerCase())){let a=amountsIn(lines[j]);if(!a.length&&lines[j+1])a=amountsIn(lines[j+1]);if(a.length)return a[a.length-1]}return NaN};
+ const net=kw(/sub-?total|total (excl|before|without|net)|net (amount|total)|netto|nettobetrag|zwischensumme|amount excl|montant ht|total ht|wartość netto|razem netto/);
+ const vat=kw(/^(vat|tax|mwst|ust|iva|tva|podatek)\b|\b(vat|tax|mwst|ust|iva|tva)( amount| total)?\b.*\d|kwota vat/);
+ const tot=kw(/total (due|amount|incl)|amount (due|paid)|grand total|^total\b|gesamtbetrag|rechnungsbetrag|do zapłaty|razem brutto|brutto|total ttc|\btotal\b/);
+ if(!isNaN(net))o.netto=net;else if(!isNaN(tot)&&!isNaN(vat)&&vat<tot)o.netto=r2(tot-vat);else if(!isNaN(tot))o.netto=tot;
+ o.vatobcy=!isNaN(vat)&&!isNaN(o.netto)&&vat<o.netto?vat:0;
+ if(/reverse charge|odwrotne obciążenie|steuerschuldnerschaft|autoliquidation|inversione contabile|inversión del sujeto/i.test(t))o.vatobcy=0;
+ const us=o.kraj==='US';const ds=findDates(t,us);
+ const near=(re)=>{const m=re.exec(t);if(!m)return'';const d=ds.find(x=>x.i>=m.index&&x.i<m.index+140);return d?d.s:''};
+ o.dwyst=near(/invoice date|date of issue|issue date|data wystawienia|rechnungsdatum|date de facturation|date d.émission|fecha de factura|data fattura|invoice issued|\bdate\b/i)||(ds[0]&&ds[0].s)||'';
+ const per=/(summary for|service period|billing period|period|leistungszeitraum|okres|zeitraum|période|for the period|data (sprzedaży|wykonania|dostawy)|delivery date|leistungsdatum|lieferdatum|service date)/i.exec(t);
+ if(per){const inP=ds.filter(x=>x.i>=per.index&&x.i<per.index+160);if(inP.length)o.dwyk=inP[inP.length-1].s}
+ if(!o.dwyk)o.dwyk=o.dwyst;
+ const nm=/(invoice\s*(no\.?|number|nr|#|id)|faktura\s*(vat\s*)?(nr|numer)?|rechnungs?-?\s*(nr|nummer)|numéro de facture|factura n|fattura n)[\s:.#]*([A-Z0-9][A-Z0-9\-\/_.]{3,30})/i.exec(t);if(nm)o.numer=nm[6];
+ const sl=lines.find(l=>/\b(ltd|limited|inc|gmbh|b\.?v\.?|s\.?a\.?r?\.?l|s\.?a\.?|llc|plc|ag|oy|ab|s\.?r\.?o|sp\. z o\.o\.|unlimited company|corporation|corp)\b\.?/i.test(l)&&!/fundacja|foundation/i.test(l)&&l.length<90);if(sl)o.sprzedawca=sl.replace(/^(from|seller|sprzedawca|bill from|verkäufer)[:\s]*/i,'');
+ if(/shipping|versand|wysyłka|przesyłka|delivery of goods|lieferung von waren|qty.*pcs|\bszt\b/i.test(t)&&!/subscription|licen|abonament|service|usług|software|advert|reklam/i.test(t))o.rodzaj='towar';
+ const op=/(description|opis|beschreibung|item|nazwa towaru lub usługi|désignation)[:\s]*\n?([^\n]{4,80})/i.exec(t);if(op)o.opis=op[2].trim();
+ if(/hotel|accommodation|nocleg|ticket|bilet|eintritt|admission|restaurant|restauracja|taxi|flight|przelot/i.test(low))o.special=true;
+ for(const k of['netto','vatobcy'])if(typeof o[k]==='number')o[k]=String(o[k]).replace('.',',');
+ return o}
+const MON=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const MONG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const ymName=ym=>{const[y,m]=ym.split('-').map(Number);return MON[m-1]+' '+y};
+const dName=s=>{const d=parseD(s);return d?d.getDate()+' '+MONG[d.getMonth()]+' '+d.getFullYear():''};
+const okresSym=ym=>ym.slice(2,4)+'M'+ym.slice(5,7);
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=x=>isNaN(x)||x==null?'–':new Intl.NumberFormat('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(x);
+const fz=x=>new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0}).format(x)+' zł';
+const fk=x=>isNaN(x)?'':String(x).replace('.',',');
+const LS='vatomat.v1',IN_CLAUDE=!!(self.claude&&self.claude.use);
+let S={status:'zw',vatue:false,odlicz:true,nazwa:'',nip:''},INV=[],PAID={},editing=null,db=null,sample=null,downloads=null,lastDel=null;
+
+/* selects */
+$('f_kraj').innerHTML='<option value="">— wybierz —</option><optgroup label="Unia Europejska">'+Object.entries(EU).sort((a,b)=>a[1].localeCompare(b[1],'pl')).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</optgroup><optgroup label="Poza UE">'+Object.entries(NONEU).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'</optgroup><option value="PL">Polska</option>';
+$('f_waluta').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
+
+/* storage */
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');if(d.S)S={...S,...d.S};if(d.INV)INV=d.INV;if(d.PAID)PAID=d.PAID}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,INV,PAID}))}catch(e){}}
+async function putInv(i){const k=INV.findIndex(x=>x.id===i.id);if(k>=0)INV[k]=i;else INV.push(i);saveLocal();renderAll();if(db)try{await db.doc('faktury/'+i.id).set(i)}catch(e){toast('Nie udało się zapisać w chmurze, zapisano na tym urządzeniu.')}}
+async function delInv(id){INV=INV.filter(x=>x.id!==id);saveLocal();renderAll();if(db)try{await db.doc('faktury/'+id).delete()}catch(e){}}
+let setT;function saveSettings(){saveLocal();clearTimeout(setT);setT=setTimeout(async()=>{if(db)try{await db.doc('ustawienia/main').set({...S,paid:PAID})}catch(e){}},500)}
+
+/* settings form */
+function fillSettings(){$('s_nazwa').value=S.nazwa||'';$('s_nip').value=S.nip||'';$('s_status').value=S.status;$('s_vatue').checked=!!S.vatue;$('s_odlicz').checked=!!S.odlicz;$('dedRow').style.display=S.status==='czynny'?'flex':'none'}
+['s_nazwa','s_nip','s_status','s_vatue','s_odlicz'].forEach(id=>$(id).addEventListener('input',()=>{S={nazwa:$('s_nazwa').value,nip:$('s_nip').value.replace(/\D/g,''),status:$('s_status').value,vatue:$('s_vatue').checked,odlicz:$('s_odlicz').checked};$('dedRow').style.display=S.status==='czynny'?'flex':'none';saveSettings();renderAll();calc();$('setsSaved').textContent='Zapisano.'}));
+
+/* invoice form */
+const F=['numer','sprzedawca','kraj','vatid','rodzaj','opis','dwyst','dwyk','waluta','netto','vatobcy','stawka','kurs','tabela'];
+function readForm(){const o={id:editing||('f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6))};F.forEach(k=>o[k]=$('f_'+k).value.trim());o.special=$('f_special').checked;return o}
+function fillForm(i){F.forEach(k=>$('f_'+k).value=i[k]??(k==='rodzaj'?'usluga':k==='stawka'?'23':k==='waluta'?'EUR':''));$('f_special').checked=!!i.special;calc()}
+function openForm(i,title,hint){editing=i&&i.id&&INV.some(x=>x.id===i.id)?i.id:null;fillForm(i||{});$('formTitle').textContent=title||'Nowa faktura';$('formHint').textContent=hint||'Uzupełnij pola. Wynik liczy się na bieżąco.';$('formSec').style.display='block';$('formSec').scrollIntoView({behavior:'smooth'})}
+$('inv').addEventListener('input',calc);
+$('inv').addEventListener('submit',e=>{e.preventDefault();const i=readForm();if(!i.kraj&&!i.vatid){toast('Wybierz kraj sprzedawcy.');return}i.saved=i.saved||new Date().toISOString();putInv(i);editing=null;$('formSec').style.display='none';toast('Zapisano fakturę '+(i.numer||''));$('monthsSec').scrollIntoView({behavior:'smooth'})});
+$('cancelBtn').onclick=()=>{editing=null;$('formSec').style.display='none'};
+$('manualBtn').onclick=()=>openForm({});
+$('demoBtn').onclick=()=>openForm({numer:'IE-2026-118734',sprzedawca:'Przykładowa firma z Irlandii Ltd.',kraj:'IE',vatid:'IE9999999X',rodzaj:'usluga',opis:'Licencja na grę edukacyjną, 12 mies.',dwyst:'2026-12-03',dwyk:'2026-12-03',waluta:'EUR',netto:'450,00',vatobcy:'0',stawka:'23',kurs:'4,2210',tabela:'przykład'},'Przykład: faktura z Irlandii','To przykładowe dane (kurs też jest przykładowy). Możesz je zmieniać. Nic się nie zapisze, dopóki nie klikniesz „Zapisz”.');
+
+function nbpUrl(cur,tp){const d=parseD(tp);if(!d||cur==='PLN')return 'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/';const e=prevWork(d),s=addD(e,-10);return `https://api.nbp.pl/api/exchangerates/rates/a/${cur.toLowerCase()}/${iso(s)}/${iso(e)}/?format=json`}
+function calc(){
+ const i=readForm(),c=classify(i,S);
+ const cur=i.waluta||'EUR';
+ $('rateHint').textContent=cur==='PLN'?'Faktura w złotych, kurs niepotrzebny.':c.kursDate?`Potrzebny kurs ${cur} z ${dName(c.kursDate)} (ostatni dzień roboczy przed ${dName(c.tp)}). W linku weź ostatnią pozycję listy.`:'Wpisz datę wykonania, a pokażę, z którego dnia wziąć kurs.';
+ $('nbpLink').href=nbpUrl(cur,c.tp);
+ let h=`<div class="verdict">${esc(c.verdict)}</div>`+pjmBtn(c.type);
+ if(c.plain)h+='<ol class="steps">'+c.plain.map(p=>`<li>${esc(p)}</li>`).join('')+'</ol>';
+ else if(c.taxable||c.type==='import'||c.type==='wnt'){
+  const ym=c.tp?c.tp.slice(0,7):'',due=ym?iso(deadline(ym)):'',k=EU[c.k]||NONEU[c.k]||c.k;
+  if(c.base!=null)h+=`<div class="fig"><div>Podstawa w PLN<b>${fm(c.base)}</b></div><div class="acc">VAT ${c.rate?Math.round(c.rate*100)+'%':''}<b>${fm(c.vat)}</b></div><div>Termin<b style="font-size:18px">${due?esc(dName(due)):'–'}</b></div></div>`;
+  const steps=[`Kupiliście ${i.rodzaj==='towar'?'towar':'usługę'} od firmy z kraju: ${k}.`,`Ta firma nie doliczyła polskiego VAT. Dlatego VAT doliczacie Wy${c.taxable?'':' (tu jednak nic nie płacicie)'}.`];
+  if(c.base!=null&&c.taxable)steps.push(S.status==='czynny'&&S.odlicz?`VAT ${fm(c.vat)} zł wpisujecie dwa razy: jako należny i naliczony. Do zapłaty: 0 zł.`:`Do zapłaty: ${fm(c.vat)} zł (w deklaracji w pełnych złotych).`);
+  if(ym&&c.taxable){steps.push(`Termin: do ${dName(due)}. Rozliczenie za ${ymName(ym)}.`);steps.push(`Gdzie wpisać: ${S.status==='czynny'?c.field:(c.type==='wnt'?c.field:'deklaracja VAT-9M (lub VAT-8, jeśli w tym miesiącu był też zakup towarów z UE), pozycja: '+c.field)}.`)}
+  h+='<ol class="steps">'+steps.map(p=>`<li>${esc(p)}</li>`).join('')+'</ol>'}
+ h+=c.notes.map(n=>`<div class="note${n.ok?' ok':''}">${esc(n.t)}${n.k?' '+pjmBtn(n.k):''}</div>`).join('');
+ $('result').innerHTML=h}
+
+/* rate via Claude */
+async function nbpRate(cur,tp){const d=parseD(tp);if(!d||cur==='PLN')return null;const e=prevWork(d),st=addD(e,-10);const r=await fetch(`https://api.nbp.pl/api/exchangerates/rates/a/${cur.toLowerCase()}/${iso(st)}/${iso(e)}/?format=json`,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('nbp '+r.status);const j=await r.json();const x=j.rates[j.rates.length-1];return{kurs:x.mid,data:x.effectiveDate,tabela:x.no}}
+let autoKey='';
+function autoRate(){const cur=$('f_waluta').value,tp=$('f_dwyk').value||$('f_dwyst').value;if(cur==='PLN'||!tp||$('f_kurs').value.trim())return;const k=cur+tp;if(k===autoKey)return;autoKey=k;$('findRate').click()}
+$('f_waluta').addEventListener('change',autoRate);$('f_dwyk').addEventListener('change',autoRate);$('f_dwyst').addEventListener('change',autoRate);
+$('findRate').onclick=async()=>{
+ const i=readForm(),c=classify(i,S);if(!c.kursDate){$('rateStatus').textContent='Najpierw wpisz datę wykonania.';return}
+ try{$('rateStatus').textContent='Pobieram kurs z NBP…';const r=await nbpRate(i.waluta,c.tp);if(r){$('f_kurs').value=fk(r.kurs);$('f_tabela').value=r.tabela;$('rateStatus').textContent=`Kurs NBP ${fk(r.kurs)} z ${r.data} (tabela ${r.tabela}).`;calc();return}}catch(x){}
+ if(!sample){$('rateStatus').textContent='Nie udało się połączyć z NBP. Kliknij „Otwórz kursy w NBP” i przepisz ostatnią liczbę „mid”.';return}
+ $('rateStatus').textContent='Szukam kursu w NBP…';
+ try{const r=await sample.json(`Znajdź średni kurs NBP (tabela A) waluty ${i.waluta} opublikowany w dniu ${c.kursDate}. Jeśli tego dnia NBP nie publikował tabeli A, weź tabelę z najbliższego wcześniejszego dnia. Odpowiedz wyłącznie JSON: {"kurs": liczba, "data": "RRRR-MM-DD", "tabela": "numer tabeli np. 245/A/NBP/2026", "zrodlo": "adres https strony"}. Jeśli nie jesteś pewna kursu, zwróć {"kurs": null}.`,{webSearch:true,modelTier:'default'});
+  if(r&&typeof r.kurs==='number'&&r.kurs>0){$('f_kurs').value=fk(r.kurs);$('f_tabela').value=String(r.tabela||'').slice(0,40);$('rateStatus').textContent=`Znaleziono: ${fk(r.kurs)} z ${String(r.data||'').slice(0,10)}. Sprawdź jednym kliknięciem w linku NBP.`;calc()}
+  else $('rateStatus').textContent='Nie udało się pewnie ustalić kursu. Otwórz link do NBP.'}
+ catch(e){$('rateStatus').textContent=e&&e.code==='not_granted'?'Brak zgody na wyszukiwanie. Użyj linku do NBP.':'Nie udało się. Użyj linku do NBP.'}};
+
+/* reading invoices */
+const drop=$('drop');
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('on')));
+drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readInvoice(f)});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)readInvoice(f);e.target.value=''});
+function status(t){$('readStatus').textContent=t}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function pdfToImages(file){
+ if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+ const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let text='';const imgs=[];
+ for(let p=1;p<=Math.min(pdf.numPages,3);p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();text+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n';
+  const vp=pg.getViewport({scale:1.8}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
+ return{text,imgs}}
+async function shrink(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=bmp.width*sc;cv.height=bmp.height*sc;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,'image/jpeg',.88))}
+async function ocr(blob){
+ if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+ const w=await Tesseract.createWorker(['pol','eng'],1,{logger:m=>{if(m.status==='recognizing text')status('Czytam tekst ze zdjęcia… '+Math.round(m.progress*100)+'%');else if(/load/.test(m.status))status('Przygotowuję czytnik (tylko za pierwszym razem trwa dłużej)…')}});
+ try{const{data}=await w.recognize(blob);return data.text}finally{w.terminate()}}
+async function localRead(file){
+ try{
+  let text='';
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){status('Czytam PDF…');const r=await pdfToImages(file);text=r.text;if(text.replace(/\s/g,'').length<60){text='';for(const b of r.imgs.slice(0,2))text+=await ocr(b)+'\n'}}
+  else{status('Przygotowuję zdjęcie…');text=await ocr(await shrink(file))}
+  const i=parseInvoice(text,S);status('');
+  const found=['sprzedawca','kraj','netto','dwyst','waluta'].filter(k=>i[k]).length;
+  openForm(i,'Odczytałam fakturę. Sprawdź dane',found>=4?'Sprawdź każde pole: odczyt automatyczny bywa niedokładny. Kurs NBP pobiera się sam.':'Część danych była nieczytelna, uzupełnij puste pola. Kurs NBP pobiera się sam.');
+  autoKey='';autoRate();
+ }catch(e){status('Nie udało się odczytać pliku. Wpisz dane ręcznie.');openForm({})}}
+async function readInvoice(file){
+ if(!sample){return localRead(file)}
+ try{
+  status('Przygotowuję plik…');
+  let imgs=[],text='';
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){const r=await pdfToImages(file);imgs=r.imgs;text=r.text.slice(0,12000)}else imgs=[await shrink(file)];
+  const lim=await sample.limits().catch(()=>({}));if(!lim.images&&!text){status('Ten widok nie przyjmuje zdjęć. Wpisz dane ręcznie.');openForm({});return}
+  status('Czytam fakturę… (kilkanaście sekund)');
+  const prompt=`Jesteś asystentką księgowej. Odczytaj fakturę zakupową fundacji z Polski${text?'. Tekst z PDF:\n"""'+text+'"""':' ze zdjęcia'}.
+Zwróć wyłącznie JSON:
+{"numer":"","sprzedawca":"nazwa sprzedawcy","kraj":"kod ISO-2 kraju siedziby sprzedawcy (Grecja=EL)","vatid":"numer VAT sprzedawcy lub pusty","rodzaj":"usluga albo towar (gry, licencje, abonamenty, oprogramowanie, reklama, dostęp online = usluga)","opis":"krótko co kupiono, po polsku","dwyst":"RRRR-MM-DD data wystawienia","dwyk":"RRRR-MM-DD data wykonania usługi / dostawy; dla abonamentu koniec okresu; pusty jeśli brak","waluta":"kod ISO waluty","netto":liczba netto,"vatobcy":liczba VAT doliczonego na fakturze (0 jeśli brak lub reverse charge),"special":true tylko jeśli usługa dotyczy nieruchomości, hotelu, biletu na wydarzenie, przewozu osób lub restauracji za granicą,"pewnosc":"wysoka|srednia|niska","uwagi":"po polsku, co jest nieczytelne"}`;
+  const r=await sample.json(prompt,{images:lim.images?imgs:undefined,modelTier:'default'});
+  const i={rodzaj:'usluga',stawka:'23',waluta:'EUR'};
+  for(const k of['numer','sprzedawca','kraj','vatid','rodzaj','opis','dwyst','dwyk','waluta'])if(r&&r[k]!=null)i[k]=String(r[k]).slice(0,120);
+  i.kraj=(i.kraj||'').toUpperCase().replace('GR','EL');if(!EU[i.kraj]&&!NONEU[i.kraj]&&i.kraj!=='PL')i.kraj=i.kraj?'OTHER':'';
+  if(!CUR.includes((i.waluta||'').toUpperCase()))i.waluta='EUR';else i.waluta=i.waluta.toUpperCase();
+  if(!['usluga','towar'].includes(i.rodzaj))i.rodzaj='usluga';
+  for(const k of['dwyst','dwyk'])if(!parseD(i[k]))i[k]='';
+  if(typeof r?.netto==='number')i.netto=fk(r.netto);if(typeof r?.vatobcy==='number')i.vatobcy=fk(r.vatobcy);i.special=r?.special===true;
+  status('');
+  openForm(i,'Odczytałam fakturę. Sprawdź dane',(r?.pewnosc&&r.pewnosc!=='wysoka'?'Część danych była słabo czytelna. ':'')+(r?.uwagi?String(r.uwagi).slice(0,200)+' ':'')+'Uzupełnij kurs NBP i zapisz.');
+  if(i.waluta!=='PLN'&&(i.dwyk||i.dwyst))$('findRate').click();
+ }catch(e){status(e&&e.code==='not_granted'?'Bez zgody nie mogę odczytać faktury. Wpisz dane ręcznie.':e&&e.code==='rate_limited'?'Za dużo odczytów naraz. Spróbuj za minutę.':'Nie udało się odczytać. Wpisz dane ręcznie.');openForm({})}}
+
+/* months */
+function renderMonths(){
+ const ms=summarize(INV,S),today=iso(new Date());
+ if(!ms.length){$('months').innerHTML='<p class="muted">Tu pojawią się miesiące do rozliczenia, gdy zapiszesz pierwszą fakturę.</p>';$('nextAmt').textContent='Brak faktur do rozliczenia';$('nextTxt').textContent='Wrzuć fakturę, a policzę resztę.';return}
+ const open=ms.filter(m=>!PAID[m.ym]).sort((a,b)=>a.ym<b.ym?-1:1);
+ const nx=open[0];
+ if(nx){$('nextAmt').textContent=fz(nx.pay)+' do '+dName(nx.due);$('nextTxt').textContent=`${nx.decl} za ${ymName(nx.ym)}${nx.due<today?' — termin minął, rozlicz jak najszybciej':''}`}else{$('nextAmt').textContent='Wszystko rozliczone';$('nextTxt').textContent=''}
+ $('months').innerHTML=ms.map(m=>{
+  const late=!PAID[m.ym]&&m.due<today,rows=[];
+  if(m.ue.b)rows.push(['Import usług z UE (art. 28b)',m.ue]);if(m.nonue.b)rows.push(['Import usług spoza UE',m.nonue]);if(m.wnt.b)rows.push(['WNT (towary z UE)',m.wnt]);
+  const czynny=S.status==='czynny';
+  return `<div class="month${nx&&nx.ym===m.ym?' due':''}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${esc(ymName(m.ym))}</h3><span class="pill${late?' late':''}">${PAID[m.ym]?'Rozliczone':late?'Po terminie':'Do '+esc(dName(m.due))}</span></div>
+  <div class="amt">${fz(m.pay)}</div><div class="small muted">${czynny?(S.odlicz?'VAT neutralny: należny = naliczony':'VAT do zapłaty'):'do zapłaty na mikrorachunek podatkowy'} · ${m.n} ${m.n===1?'faktura':m.n<5?'faktury':'faktur'}</div>
+  <div class="small"><b>${esc(m.decl)}</b> za okres ${okresSym(m.ym)}</div>${czynny?'':pjmBtn('zaplata')}
+  ${rows.map(([l,g])=>`<div class="row"><span>${esc(l)}</span><span>podstawa ${fz(g.B)}, VAT ${fz(g.V)}</span></div>`).join('')}
+  ${czynny?'':`<div class="small muted">Przelew: tytuł „${esc(m.decl)} ${okresSym(m.ym)}”, numer mikrorachunku z <a href="https://www.podatki.gov.pl/generator-mikrorachunku-podatkowego" target="_blank" rel="noopener">generatora</a>${S.nip?' dla NIP '+esc(S.nip):''}.</div>`}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small ${PAID[m.ym]?'ghost':''}" data-paid="${m.ym}">${PAID[m.ym]?'Cofnij oznaczenie':'Oznacz jako rozliczone'}</button><button class="small ghost" data-rep="${m.ym}">Zestawienie dla księgowej</button></div></div>`}).join('')}
+$('months').addEventListener('click',e=>{const p=e.target.closest('[data-paid]'),r=e.target.closest('[data-rep]');if(p){const ym=p.dataset.paid;if(PAID[ym])delete PAID[ym];else PAID[ym]=new Date().toISOString();saveSettings();renderAll()}if(r)report(r.dataset.rep)});
+
+/* list */
+function renderList(){
+ const q=$('q').value.toLowerCase(),L=INV.filter(i=>!q||[i.sprzedawca,i.numer,i.opis].join(' ').toLowerCase().includes(q)).sort((a,b)=>taxPoint(a)<taxPoint(b)?1:-1);
+ $('invCount').textContent=INV.length?`${INV.length} zapisanych`:'';
+ $('emptyMsg').textContent=INV.length?(L.length?'':'Nic nie pasuje do wyszukiwania.'):'Brak zapisanych faktur.';
+ $('invBody').innerHTML=L.map(i=>{const c=classify(i,S);return `<tr><td>${esc(taxPoint(i))}</td><td>${esc(i.sprzedawca)} <span class="muted">(${esc(c.k)})</span></td><td>${esc(i.numer)}</td><td>${esc({import:'Import usług',wnt:'WNT',kraj:'Krajowa',imptow:'Import towarów',brak:'Bez PL VAT'}[c.type]||'')}</td><td class="n">${fm(num(i.netto))} ${esc(i.waluta)}</td><td class="n">${fm(c.base)}</td><td class="n">${c.taxable?fm(c.vat):'–'}</td><td><button class="small ghost" data-ed="${esc(i.id)}">Edytuj</button> <button class="small ghost" data-del="${esc(i.id)}">Usuń</button></td></tr>`}).join('')}
+$('q').addEventListener('input',renderList);
+$('invBody').addEventListener('click',e=>{const ed=e.target.closest('[data-ed]'),de=e.target.closest('[data-del]');if(ed){const i=INV.find(x=>x.id===ed.dataset.ed);openForm(i,'Edycja faktury '+(i.numer||''))}if(de){const i=INV.find(x=>x.id===de.dataset.del);lastDel=i;delInv(i.id);toast('Usunięto fakturę '+(i.numer||''),true)}});
+function renderAll(){renderMonths();renderList()}
+
+/* PJM */
+const PJM={
+ start:['Jak zacząć','VATomat pomaga rozliczyć zagraniczne faktury. Krok 1: ustaw, czy fundacja jest zwolniona z VAT. Krok 2: wrzuć zdjęcie faktury albo wpisz ją ręcznie. Krok 3: sprawdź dane i kurs NBP. Krok 4: zapisz. Zobaczysz, ile zapłacić i do kiedy. Krok 5: daj dostęp innym osobom przyciskiem Udostępnij.'],
+ import:['Import usług','Kupiliście usługę od firmy z zagranicy. Ta firma nie doliczyła polskiego VAT. Dlatego VAT doliczacie Wy. VATomat pokazuje kwotę, termin i deklarację.'],
+ wnt:['Zakup towaru z Unii (WNT)','Kupiliście towar od firmy z innego kraju Unii. Polski VAT od tego towaru rozliczacie Wy, w deklaracji VAT-8 albo JPK.'],
+ kraj:['Polska faktura','To faktura od polskiej firmy. To nie jest odwrócony VAT. Nic nie wpisujecie do VAT-9M.'],
+ imptow:['Towar spoza Unii','Towar przyszedł spoza Unii. VAT pobiera kurier albo urząd celny przy odbiorze paczki. Tej faktury nie rozliczacie w VATomacie.'],
+ brak:['Usługa za granicą','Ta usługa jest związana z miejscem za granicą, na przykład hotel albo bilet. Zwykle polskiego VAT nie płacicie. Pokażcie fakturę księgowej.'],
+ vatue:['Numer VAT-UE','Fundacja kupuje usługi z Unii. Potrzebny jest numer VAT-UE. Złóżcie formularz VAT-R w urzędzie skarbowym.'],
+ obcyvat:['Sprzedawca doliczył VAT','Zagraniczny sprzedawca doliczył już VAT. Poproście go o korektę faktury bez VAT i podajcie numer VAT-UE fundacji. Pokażcie to księgowej.'],
+ zaplata:['Jak zapłacić','Zapłać przelewem na mikrorachunek podatkowy. Numer rachunku znajdziesz w generatorze na stronie podatki.gov.pl. W tytule wpisz nazwę deklaracji i miesiąc. Zrób to do 25. dnia następnego miesiąca.']};
+let PV={},assets=null,pjmKey=null;
+function pjmBtn(k){if(!PJM[k])return '';return `<button type="button" class="pjm" data-pjm="${k}" aria-expanded="false">PJM ▸</button>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pjm]');if(!b)return;const k=b.dataset.pjm;let box=b.nextElementSibling;
+ if(box&&box.classList.contains('pjmbox')){box.remove();b.setAttribute('aria-expanded','false');return}
+ box=document.createElement('div');box.className='pjmbox';b.after(box);b.setAttribute('aria-expanded','true');
+ if(PV[k]||!IN_CLAUDE){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=PV[k]?'/_blob/'+PV[k]:'pjm/'+k+'.mp4';v.onerror=()=>{v.remove();const d=document.createElement('div');d.className='empty';d.textContent='Nagranie w PJM dla tego komunikatu jest w przygotowaniu.';box.appendChild(d)};box.appendChild(v);v.play().catch(()=>{})}
+ else{const d=document.createElement('div');d.className='empty';d.textContent='Nagranie w PJM dla tego komunikatu jeszcze nie zostało dodane. '+(assets?'Możesz je dodać w części „Nagrania w PJM”.':'Fundacja może je dodać w części „Nagrania w PJM”.');box.appendChild(d)}});
+function renderPjm(){
+ $('pjmStart').innerHTML=pjmBtn('start');
+ $('pjmList').innerHTML=Object.entries(PJM).map(([k,[t,txt]])=>`<div class="panel" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">${esc(t)}</h3>${IN_CLAUDE?`<span class="pill">${PV[k]?'Nagranie dodane':'Brak nagrania'}</span>`:''}</div><p style="margin:0">${esc(txt)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${pjmBtn(k)}${assets?`<button class="small ghost" data-up="${k}">${PV[k]?'Podmień nagranie':'Wgraj nagranie'}</button>${PV[k]?`<button class="small ghost" data-rm="${k}">Usuń</button>`:''}`:''}</div></div>`).join('')}
+$('pjmList').addEventListener('click',e=>{const u=e.target.closest('[data-up]'),r=e.target.closest('[data-rm]');if(u){pjmKey=u.dataset.up;$('pjmFile').click()}if(r){const k=r.dataset.rm;delete PV[k];savePjm();toast('Usunięto nagranie.')}});
+$('pjmFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pjmKey||!assets)return;const k=pjmKey;toast('Wgrywam nagranie…');
+ try{const a=await assets.upload(f);PV[k]=a.id;savePjm();toast('Dodano nagranie PJM: '+PJM[k][0])}catch(x){toast(x&&x.message?String(x.message).slice(0,140):'Nie udało się wgrać nagrania (maks. 32 MB).')}});
+function savePjm(){renderPjm();calc();renderMonths();if(db)db.doc('pjm/main').set({...PV}).catch(()=>toast('Nie udało się zapisać nagrania.'))}
+
+/* local Q&A */
+const KB=[
+ [['import','uslug','co to','odwrocony','odwrotny','reverse'],'Import usług to zakup usługi od firmy z zagranicy. Zagraniczna firma nie dolicza polskiego VAT. Dlatego VAT dolicza fundacja: liczy 23% od kwoty netto przeliczonej na złote.'],
+ [['ile','zaplacic','zaplace','kwota','koszt','placimy'],'DYN_PAY'],
+ [['kiedy','termin','do kiedy','deadline','25'],'DYN_DUE'],
+ [['kurs','nbp','tabela','przeliczyc','waluta','euro','dolar'],'Kurs bierzesz z tabeli A NBP z ostatniego dnia roboczego przed dniem wykonania usługi. VATomat pobiera go sam. Gdy faktura jest w złotych, kursu nie potrzeba.'],
+ [['vat-9m','vat9m','9m','deklaracja','formularz','gdzie wpisac'],'Fundacja zwolniona z VAT wpisuje import usług do deklaracji VAT-9M za miesiąc wykonania usługi. Termin: 25. dzień następnego miesiąca. Jeśli w tym miesiącu był też zakup towarów z Unii, zamiast VAT-9M składa się VAT-8. Czynny podatnik wpisuje wszystko do JPK_V7.'],
+ [['vat-ue','vatue','numer ue','vat-r','rejestracja','zgloszenie'],'Fundacja, która kupuje usługi od firm z Unii, potrzebuje numeru VAT-UE (PL i NIP). Zgłoszenie robi się na formularzu VAT-R w urzędzie skarbowym. Ten numer podajecie sprzedawcy, żeby wystawił fakturę bez VAT.'],
+ [['mikrorachunek','przelew','rachunek','konto','zaplata','zaplacic gdzie','tytul'],'Podatek płacisz przelewem na mikrorachunek podatkowy. Numer tworzy generator na stronie podatki.gov.pl z NIP fundacji. W tytule wpisz deklarację i okres, np. VAT-9M 26M12.'],
+ [['zwolniona','zwolnienie','czynny','status','odliczyc','odliczenie','neutralny'],'Fundacja zwolniona z VAT płaci VAT od importu usług jako koszt. Nie może go odliczyć. Czynny podatnik VAT wpisuje ten sam VAT jako należny i naliczony, więc nic nie dopłaca.'],
+ [['steam','gra','gry','licencja','oprogramowanie','program','abonament','subskrypcja','google','meta','facebook','reklama','zoom','canva','adobe','microsoft','apple'],'Gry, licencje, programy, abonamenty online i reklamy (Google, Meta) kupione od zagranicznej firmy to zwykle import usług. Trzeba doliczyć 23% VAT. Wyjątek: jeśli sprzedawca już doliczył polski VAT, poproś o korektę albo pokaż fakturę księgowej.'],
+ [['sprzedawca doliczyl','z vat','ma vat','vat na fakturze','vat obcy','irlandzki vat','niemiecki vat'],'Jeśli zagraniczny sprzedawca doliczył swój VAT, zwykle nie wie, że kupuje firma. Podaj mu numer VAT-UE fundacji i poproś o fakturę bez VAT. Do czasu korekty pokaż fakturę księgowej.'],
+ [['towar','paczka','wysylka','sprzet','rzecz','wnt'],'Towar z Unii to WNT (wewnątrzwspólnotowe nabycie towarów). Fundacja zwolniona rozlicza je dopiero po przekroczeniu 50 000 zł zakupów towarów z Unii w roku albo gdy podała numer VAT-UE. Towar spoza Unii rozlicza się przy odprawie celnej.'],
+ [['hotel','bilet','konferencja','nocleg','restauracja','przelot','taxi','nieruchomosc'],'Hotel, bilet wstępu, restauracja czy przejazd za granicą zwykle nie są importem usług. Podatek należy się w tamtym kraju. Zaznacz to pole w formularzu i pokaż fakturę księgowej.'],
+ [['data','miesiac','kiedy wykonana','okres','zaliczka','przedplata'],'O miesiącu decyduje dzień wykonania usługi. Przy abonamencie to koniec okresu rozliczeniowego, np. ostatni dzień miesiąca. Data wystawienia faktury nie jest tu najważniejsza.'],
+ [['spozniony','po terminie','zapomnialem','zapomnialam','korekta','odsetki','czynny zal'],'Jeśli termin minął, złóż deklarację i zapłać jak najszybciej, z odsetkami. Warto dołączyć czynny żal. Ustal to z księgową.'],
+ [['zdjecie','pdf','odczyt','nie czyta','zle odczytal','skan'],'Najlepiej działa PDF prosto od sprzedawcy. Zdjęcie rób z góry, przy dobrym świetle, cała kartka w kadrze. Zawsze sprawdź pola po odczycie.'],
+ [['udostepnic','ksiegowa','wyslac','eksport','csv','zestawienie','kopia'],'Kliknij „Zestawienie dla księgowej” przy miesiącu albo „Ewidencja CSV”. Plik możesz wysłać mailem. „Kopia zapasowa” zapisuje wszystkie dane; „Wczytaj kopię” przenosi je na inny komputer.'],
+ [['pjm','migowy','film','nagranie','gluchy','gluchych'],'Przy każdym komunikacie jest przycisk PJM. Gdy fundacja nagra film z tłumaczeniem, pojawi się on w tym miejscu.'],
+ [['zwolniona uslugi','usluga zwolniona','zw','ubezpieczenie','finansowa','szkolenie'],'Import usługi zwolnionej z VAT (np. niektóre usługi finansowe lub edukacyjne): od 1 października 2026 r. nabywca nie musi go wykazywać. Wybierz stawkę „zwolniona”.']
+];
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+function localAnswer(q){const n=norm(q);let best=null,bs=0;for(const [keys,ans] of KB){let sc=0;for(const k of keys)if(n.includes(norm(k)))sc+=k.length>3?2:1;if(sc>bs){bs=sc;best=ans}}
+ const ms=summarize(INV,S).filter(m=>!PAID[m.ym]).sort((a,b)=>a.ym<b.ym?-1:1);
+ if(best==='DYN_PAY')return ms.length?ms.map(m=>`Za ${ymName(m.ym)}: ${fz(m.pay)} (${m.decl}), termin ${dName(m.due)}.`).join('\n')+(S.status==='czynny'?'\nCzynny podatnik: VAT jest neutralny, jeśli go odliczacie.':''):'Nie ma jeszcze zapisanych faktur do zapłaty. Dodaj fakturę, a policzę kwotę.';
+ if(best==='DYN_DUE')return 'Termin to 25. dzień miesiąca po miesiącu wykonania usługi (gdy wypada w weekend lub święto, następny dzień roboczy).'+(ms[0]?` Najbliższy: ${dName(ms[0].due)}, ${fz(ms[0].pay)} za ${ymName(ms[0].ym)}.`:'');
+ return best||'Nie mam gotowej odpowiedzi na to pytanie. Skopiuj je przyciskiem niżej i zapytaj w darmowym Claude albo zapytaj księgową.'}
+function addAskLinks(chat,q){const d=document.createElement('div');d.style.cssText='display:flex;gap:8px;flex-wrap:wrap';const b=document.createElement('button');b.className='small ghost';b.type='button';b.textContent='Skopiuj pytanie dla Claude';b.onclick=async()=>{const ctx='Jestem z polskiej fundacji ('+(S.status==='czynny'?'czynny podatnik VAT':'zwolnionej z VAT')+'). Pytanie o VAT od zagranicznych faktur (import usług): '+q;try{await navigator.clipboard.writeText(ctx);b.textContent='Skopiowano'}catch(e){b.textContent='Nie udało się skopiować'}};const a=document.createElement('a');a.className='btn ghost small';a.href='https://claude.ai/new';a.target='_blank';a.rel='noopener';a.textContent='Otwórz darmowy Claude';a.style.cssText='min-height:36px;padding:6px 12px;font-size:14px';d.append(b,a);chat.appendChild(d)}
+
+/* toast */
+let tT;function toast(t,undo){$('toastTxt').textContent=t;$('toastBtn').style.display=undo?'inline-flex':'none';$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(()=>$('toast').style.display='none',6000)}
+$('toastBtn').onclick=()=>{if(lastDel){putInv(lastDel);lastDel=null}$('toast').style.display='none'};
+
+/* exports */
+async function save(filename,data,label){
+ if(downloads){try{await downloads.save({filename,data});return}catch(e){}}
+ if(!IN_CLAUDE){const u=URL.createObjectURL(new Blob([data],{type:/\.csv$/.test(filename)?'text/csv;charset=utf-8':/\.json$/.test(filename)?'application/json':'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Zapisano plik: '+filename);return}
+ try{await navigator.clipboard.writeText(data);toast(label+' skopiowane do schowka.')}catch(e){toast('Nie udało się zapisać pliku.')}}
+function csv(list){const h=['Data wykonania','Data wystawienia','Numer','Sprzedawca','Kraj','NIP/VAT sprzedawcy','Rodzaj','Opis','Waluta','Netto','Kurs NBP','Tabela NBP','Data kursu','Podstawa PLN','Stawka','VAT PLN','Rozliczenie','Miesiąc'];
+ const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=v=>v==null||isNaN(v)?'':String(v).replace('.',',');
+ return '\ufeff'+[h,...list.map(i=>{const c=classify(i,S);return[taxPoint(i),i.dwyst,i.numer,i.sprzedawca,c.k,i.vatid,c.type,i.opis,i.waluta,n(num(i.netto)),i.waluta==='PLN'?'1':n(num(i.kurs)),i.tabela,c.kursDate,n(c.base),i.stawka==='zw'?'zw':i.stawka+'%',n(c.taxable?c.vat:0),c.field||c.verdict,monthOf(i)]})].map(r=>r.map(q).join(';')).join('\r\n')}
+$('csvBtn').onclick=()=>save('VATomat ewidencja.csv',csv(INV),'Ewidencja');
+function report(ym){
+ const m=summarize(INV,S).find(x=>x.ym===ym);if(!m)return;const L=INV.filter(i=>m.items.includes(i.id));
+ const rows=L.map(i=>{const c=classify(i,S);return`<tr><td>${esc(taxPoint(i))}</td><td>${esc(i.numer)}</td><td>${esc(i.sprzedawca)} (${esc(c.k)})</td><td>${esc(i.opis)}</td><td style="text-align:right">${fm(num(i.netto))} ${esc(i.waluta)}</td><td style="text-align:right">${esc(i.waluta==='PLN'?'1':fk(num(i.kurs)))}<br><small>${esc(i.tabela)} z ${esc(c.kursDate)}</small></td><td style="text-align:right">${fm(c.base)}</td><td style="text-align:right">${fm(c.vat)}</td></tr>`}).join('');
+ const g=(l,x)=>x.b?`<tr><td>${l}</td><td style="text-align:right">${fz(x.B)}</td><td style="text-align:right">${fz(x.V)}</td></tr>`:'';
+ const html=`<!DOCTYPE html><html lang="pl"><meta charset="utf-8"><title>Zestawienie ${esc(ymName(ym))}</title><style>body{font:14px/1.5 Arial,sans-serif;margin:32px;color:#111}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #ccc;padding:6px;vertical-align:top}th{background:#eafaf2;text-align:left}h1{font-size:22px}</style>
+<h1>Odwrócony VAT — zestawienie za ${esc(ymName(ym))}</h1><p>${esc(S.nazwa||'Fundacja')}${S.nip?', NIP '+esc(S.nip):''}. Status: ${S.status==='czynny'?'czynny podatnik VAT':'zwolniona z VAT'}.<br>Deklaracja: <b>${esc(m.decl)}</b>, okres ${okresSym(ym)}, termin ${esc(dName(m.due))}. Do zapłaty: <b>${fz(m.pay)}</b>.</p>
+<table><tr><th>Rodzaj</th><th>Podstawa (zł)</th><th>VAT (zł)</th></tr>${g('Import usług od podatników z UE (art. 28b)',m.ue)}${g('Import usług spoza UE',m.nonue)}${g('Wewnątrzwspólnotowe nabycie towarów',m.wnt)}</table>
+<table><tr><th>Data wykonania</th><th>Numer</th><th>Sprzedawca</th><th>Opis</th><th>Netto</th><th>Kurs NBP</th><th>Podstawa PLN</th><th>VAT PLN</th></tr>${rows}</table>
+<p style="color:#555">Przygotowane w VATomat ${esc(dName(iso(new Date())))}. Kurs: średni NBP z ostatniego dnia roboczego przed dniem wykonania usługi (art. 31a ustawy o VAT). Do weryfikacji przez księgową.</p></html>`;
+ save(`VATomat zestawienie ${ym}.html`,html,'Zestawienie')}
+$('backupBtn').onclick=()=>save('VATomat kopia.json',JSON.stringify({S,INV,PAID},null,1),'Kopia');
+$('restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.INV))throw 0;for(const i of d.INV)if(i&&i.id)await putInv(i);if(d.S){S={...S,...d.S};fillSettings();saveSettings()}if(d.PAID){PAID={...PAID,...d.PAID};saveSettings()}renderAll();toast('Wczytano kopię.')}catch(x){toast('To nie jest kopia VATomatu.')}e.target.value=''});
+
+/* ask */
+$('askForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('askQ').value.trim();if(!q)return;
+ const chat=$('chat'),me=document.createElement('div');me.className='bub me';me.textContent=q;chat.appendChild(me);const a=document.createElement('div');a.className='bub';a.textContent='…';chat.appendChild(a);$('askQ').value='';
+ if(!sample){a.textContent=localAnswer(q);addAskLinks(chat,q);return}
+ const ctx=INV.slice(-30).map(i=>{const c=classify(i,S);return`${taxPoint(i)} | ${i.sprzedawca} (${c.k}) | ${i.opis} | ${i.netto} ${i.waluta} | ${c.verdict}`}).join('\n');
+ try{await sample(`Jesteś asystentką od VAT w aplikacji VATomat dla polskiej fundacji. Stan prawny: grudzień 2026. Fundacja: ${S.status==='czynny'?'czynny podatnik VAT':'zwolniona z VAT'}, numer VAT-UE: ${S.vatue?'tak':'nie'}. Zapisane faktury:\n${ctx||'brak'}\n\nOdpowiedz po polsku, prostymi krótkimi zdaniami (czytelnicy mogą być osobami głuchymi, dla których polski jest drugim językiem). Maksymalnie 8 zdań. Bez markdown. Jeśli sprawa jest niepewna, powiedz to i poradź zapytać księgową.\n\nPytanie: ${q}`,{modelTier:'default',onText:({text})=>{a.textContent=text}})}
+ catch(x){a.textContent=x&&x.code==='rate_limited'?'Za dużo pytań naraz. Spróbuj za minutę.':'Nie udało się odpowiedzieć.'}});
+
+/* boot */
+if(!IN_CLAUDE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!IN_CLAUDE)$('pjmHow').textContent='i wyślijcie go do PioZon BC (MP4, do 30 MB). Dodamy go do aplikacji.';
+renderPjm();
+const use=n=>self.claude?.use?Promise.resolve(self.claude.use(n)).catch(()=>null):Promise.resolve(null);
+loadLocal();fillSettings();renderAll();
+$('storeInfo').textContent=IN_CLAUDE?'Dane zapisane na tym urządzeniu.':'Dane zostają tylko w tej przeglądarce, na tym urządzeniu. Nikt inny ich nie widzi. Żeby przenieść je na inny komputer, użyj „Kopii zapasowej”.';
+(async()=>{sample=await use('sample');if(!sample){$('askNote').textContent='Odpowiedzi pochodzą z wbudowanej bazy wiedzy VATomatu. Ważne decyzje potwierdź z księgową.'}})();
+(async()=>{downloads=await use('downloads')})();
+(async()=>{assets=await use('assets');renderPjm()})();
+(async()=>{const d=await use('db');if(!d)return;db=d;
+ db.doc('ustawienia/main').onSnapshot(s=>{if(s.exists){const v=s.data();const{paid,...rest}=v;S={...S,...rest};PAID={...(paid||{})};fillSettings();saveLocal();renderAll()}else if(!s.metadata?.fromCache&&(INV.length||S.nazwa))db.doc('ustawienia/main').set({...S,paid:PAID}).catch(()=>{})},()=>{});
+ db.doc('pjm/main').onSnapshot(s=>{if(s.exists){PV={...s.data()};renderPjm();calc();renderMonths()}},()=>{});
+ db.collection('faktury').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;const remote=s.docs.map(x=>({...x.data()}));const ids=new Set(remote.map(x=>x.id));
+  if(!s.metadata?.fromCache){const local=INV.filter(x=>!ids.has(x.id));local.forEach(i=>db.doc('faktury/'+i.id).set(i).catch(()=>{}));INV=remote.concat(local)}else INV=remote;
+  saveLocal();renderAll();$('storeInfo').textContent='Dane zapisane w aplikacji: widzą je osoby, którym ją udostępnisz.'},()=>{})})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
