@@ -268,7 +268,7 @@ const kraj=i=>{let k=(i.kraj||'').toUpperCase();if(k==='GR')k='EL';if(!k&&i.vati
 function taxPoint(i){return i.dwyk||i.dwyst||''}
 function classify(i,S){
  const k=kraj(i),notes=[],tp=taxPoint(i),tpD=parseD(tp);
- const out={k,tp,notes,type:'brak',taxable:false,ue:!!EU[k]};
+ const out={k,tp,notes,type:'brak',taxable:false,ue:!!EU[k],kursDate:tpD?iso(prevWork(tpD)):''};
  if(!i.dwyk&&i.dwyst)notes.push({t:'Brak daty wykonania usługi, liczę od daty wystawienia. Jeśli usługa była wykonana kiedy indziej, wpisz tę datę, bo to ona decyduje o miesiącu.'});
  if(!k){out.verdict='Wybierz kraj sprzedawcy';return out}
  if(k==='PL'){out.type='kraj';out.verdict='To polska faktura, nie odwrócony VAT';out.plain=['Sprzedawca jest z Polski.','Jeśli na fakturze jest VAT, płacicie go razem z fakturą.','Nic nie wpisujecie do VAT-9M ani VAT-8.'];if(num(i.vatobcy)===0)notes.push({t:'Polska faktura bez VAT może oznaczać zwolnienie sprzedawcy albo rzadki krajowy odwrócony VAT. Pokaż ją księgowej.'});return out}
@@ -287,7 +287,7 @@ function classify(i,S){
  }else out.rate=Number(i.stawka||23)/100;
  const netto=num(i.netto),cur=i.waluta||'EUR';
  let kurs=cur==='PLN'?1:num(i.kurs);
- out.kursDate=tpD?iso(prevWork(tpD)):'';
+
  if(isNaN(netto))notes.push({t:'Wpisz kwotę netto z faktury.'});
  if(cur!=='PLN'&&isNaN(kurs))notes.push({t:'Wpisz kurs NBP z dnia '+(out.kursDate||'roboczego przed datą wykonania')+'. Przycisk niżej otworzy właściwą tabelę.'});
  if(!isNaN(netto)&&!isNaN(kurs)){out.base=r2(netto*kurs);out.vat=r2(out.base*out.rate)}
@@ -418,7 +418,7 @@ let autoKey='';
 function autoRate(){const cur=$('f_waluta').value,tp=$('f_dwyk').value||$('f_dwyst').value;if(cur==='PLN'||!tp||$('f_kurs').value.trim())return;const k=cur+tp;if(k===autoKey)return;autoKey=k;$('findRate').click()}
 $('f_waluta').addEventListener('change',autoRate);$('f_dwyk').addEventListener('change',autoRate);$('f_dwyst').addEventListener('change',autoRate);
 $('findRate').onclick=async()=>{
- const i=readForm(),c=classify(i,S);if(!c.kursDate){$('rateStatus').textContent='Najpierw wpisz datę wykonania.';return}
+ const i=readForm(),tp0=i.dwyk||i.dwyst,c={tp:tp0,kursDate:parseD(tp0)?iso(prevWork(parseD(tp0))):''};if(!c.kursDate){$('rateStatus').textContent='Najpierw wpisz datę wykonania.';return}if(i.waluta==='PLN'){$('rateStatus').textContent='Faktura w złotych, kurs niepotrzebny.';return}
  try{$('rateStatus').textContent='Pobieram kurs z NBP…';const r=await nbpRate(i.waluta,c.tp);if(r){$('f_kurs').value=fk(r.kurs);$('f_tabela').value=r.tabela;$('rateStatus').textContent=`Kurs NBP ${fk(r.kurs)} z ${r.data} (tabela ${r.tabela}).`;calc();return}}catch(x){}
  if(!sample){$('rateStatus').textContent='Nie udało się połączyć z NBP. Kliknij „Otwórz kursy w NBP” i przepisz ostatnią liczbę „mid”.';return}
  $('rateStatus').textContent='Szukam kursu w NBP…';
