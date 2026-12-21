@@ -7,6 +7,10 @@
 <meta name="claude:search" content="Aplikacja do rozliczania odwróconego VAT (importu usług i WNT) z zagranicznych faktur. Wrzucasz zdjęcie lub PDF faktury, aplikacja odczytuje dane, rozpoznaje import usług, przelicza kurs NBP i liczy VAT. Pokazuje miesięczne zestawienia do deklaracji VAT-9M, VAT-8 lub JPK_V7, terminy płatności i eksport dla księgowej. Żółto-czarny, prosty kalkulator podatkowy przygotowany dla fundacji pracującej z osobami Głuchymi, w prostym języku.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VATomat">
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__bip=e;document.documentElement.classList.add("can-install")});</script>
 <meta name="theme-color" content="#f9b314">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -37,6 +41,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 <style>
 .hero{background:var(--g);color:#111}
 .hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-top:36px;padding-bottom:40px}
+.install{display:none;width:100%;justify-content:center;font-size:19px;min-height:56px;margin:0 0 16px;background:#111;color:#f9b314;border-color:#111;border-radius:14px}
+.install svg{width:24px;height:24px}
+html.show-install .install{display:inline-flex}
+#instDlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:20;padding:16px}#instDlg.on{display:grid}#instDlg .box{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;max-width:460px;width:100%}#instDlg ol{padding-left:22px;font-size:17px;display:grid;gap:8px}
 .ded{font-weight:700;font-size:15px!important;margin:0 0 6px!important;display:inline-block;background:#111;color:#f9b314;padding:4px 12px;border-radius:99px}
 .hero h1{font-size:clamp(40px,6vw,56px);margin-bottom:12px}
 .hero p{font-size:18px;max-width:34em;margin:0 0 18px}
@@ -52,6 +60,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 <header class="hero">
  <div class="w">
   <div>
+   <button id="installBtn" class="install" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Zainstaluj VATomat na tym urządzeniu</button>
    <p class="ded">PioZon BC dla Fundacji Między Uszami</p>
    <h1>VATomat</h1>
    <p>Zagraniczna faktura bez polskiego VAT? Wrzuć zdjęcie albo PDF. VATomat sprawdzi, czy to import usług, przeliczy kurs NBP, policzy podatek i powie, gdzie go wpisać i do kiedy zapłacić.</p>
@@ -244,6 +253,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}footer .w{display:gr
   <p style="margin:0">VATomat liczy według ustawy o VAT w stanie na grudzień 2026 r. (import usług art. 17 ust. 1 pkt 4 i art. 28b, kurs art. 31a, termin do 25. dnia następnego miesiąca). To narzędzie pomocnicze, nie porada podatkowa. Deklarację podpisuje fundacja albo jej księgowa. Zdjęcia faktur nie są zapisywane, zostają tylko odczytane dane.</p>
  </div>
 </footer>
+<div id="instDlg" role="dialog" aria-modal="true" aria-labelledby="instT"><div class="box"><h3 id="instT">Jak zainstalować VATomat</h3><ol id="instSteps"></ol><button id="instClose" type="button">Rozumiem</button></div></div>
 <div id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn">Cofnij</button></div>
 
 <script id="logic">
@@ -597,6 +607,20 @@ $('askForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('a
  const ctx=INV.slice(-30).map(i=>{const c=classify(i,S);return`${taxPoint(i)} | ${i.sprzedawca} (${c.k}) | ${i.opis} | ${i.netto} ${i.waluta} | ${c.verdict}`}).join('\n');
  try{await sample(`Jesteś asystentką od VAT w aplikacji VATomat dla polskiej fundacji. Stan prawny: grudzień 2026. Fundacja: ${S.status==='czynny'?'czynny podatnik VAT':'zwolniona z VAT'}, numer VAT-UE: ${S.vatue?'tak':'nie'}. Zapisane faktury:\n${ctx||'brak'}\n\nOdpowiedz po polsku, prostymi krótkimi zdaniami (czytelnicy mogą być osobami głuchymi, dla których polski jest drugim językiem). Maksymalnie 8 zdań. Bez markdown. Jeśli sprawa jest niepewna, powiedz to i poradź zapytać księgową.\n\nPytanie: ${q}`,{modelTier:'default',onText:({text})=>{a.textContent=text}})}
  catch(x){a.textContent=x&&x.code==='rate_limited'?'Za dużo pytań naraz. Spróbuj za minutę.':'Nie udało się odpowiedzieć.'}});
+
+/* install */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(!IN_CLAUDE&&!standalone)document.documentElement.classList.add('show-install');
+const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),isAndroid=/Android/.test(ua),isSafari=/Safari/.test(ua)&&!/Chrome|CriOS|Edg|FxiOS|Firefox/.test(ua);
+function instSteps(){if(isIOS)return[isSafari?'Kliknij przycisk „Udostępnij” na dole ekranu (kwadrat ze strzałką w górę).':'Otwórz tę stronę w przeglądarce Safari, a potem kliknij „Udostępnij” (kwadrat ze strzałką).','Przewiń i wybierz „Do ekranu początkowego”.','Kliknij „Dodaj”. Żółta ikonka VATomat pojawi się na ekranie.'];
+ if(isAndroid)return['Kliknij trzy kropki w prawym górnym rogu przeglądarki Chrome.','Wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.','Potwierdź. Żółta ikonka VATomat pojawi się na ekranie.'];
+ if(isSafari)return['W Safari kliknij menu „Plik”.','Wybierz „Dodaj do Docka”.','VATomat otworzy się jak zwykły program.'];
+ return['Otwórz tę stronę w Chrome albo Edge.','Kliknij ikonkę instalacji na końcu paska adresu (monitor ze strzałką) albo menu z trzema kropkami → „Zainstaluj VATomat”.','VATomat pojawi się na pulpicie i w menu Start jak zwykły program.']}
+$('installBtn').onclick=async()=>{const e=window.__bip;if(e){window.__bip=null;e.prompt();try{const r=await e.userChoice;if(r.outcome==='accepted'){document.documentElement.classList.remove('show-install');toast('Zainstalowano VATomat.')}}catch(x){}return}
+ $('instSteps').innerHTML=instSteps().map(t=>`<li>${esc(t)}</li>`).join('');$('instDlg').classList.add('on');$('instClose').focus()};
+$('instClose').onclick=()=>$('instDlg').classList.remove('on');
+$('instDlg').addEventListener('click',e=>{if(e.target.id==='instDlg')$('instDlg').classList.remove('on')});
+addEventListener('appinstalled',()=>{document.documentElement.classList.remove('show-install');toast('Zainstalowano VATomat.')});
 
 /* boot */
 if(!IN_CLAUDE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
